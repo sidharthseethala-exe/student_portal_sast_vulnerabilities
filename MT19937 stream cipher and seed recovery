@@ -1,0 +1,83 @@
+import random
+
+def stream_cipher(data, seed):
+    rng = random.Random(seed)
+    result = []
+
+    for byte in data:
+        key = rng.getrandbits(8)
+        result.append(byte ^ key)
+
+    return bytes(result)
+
+
+# Test message
+plaintext = b"Hello Cryptography!"
+
+# Encryption
+seed = 12345
+ciphertext = stream_cipher(plaintext, seed)
+
+# Decryption
+decrypted = stream_cipher(ciphertext, seed)
+
+print("Original Plaintext:", plaintext.decode())
+print("Seed:", seed)
+print("Ciphertext (Hex):", ciphertext.hex())
+print("Decrypted Text:", decrypted.decode())
+
+if plaintext == decrypted:
+    print("Encryption and Decryption Successful!")
+
+import random
+import string
+
+# Generate plaintext with a random prefix
+prefix_length = random.randint(5, 20)
+prefix = ''.join(random.choices(string.ascii_letters + string.digits, k=prefix_length))
+
+plaintext = (prefix + "A" * 14).encode()
+
+# Generate a random 16-bit seed
+original_seed = random.randint(0, 65535)
+
+# Encrypt plaintext
+ciphertext = stream_cipher(plaintext, original_seed)
+
+print("Original Plaintext:", plaintext.decode())
+print("Original Seed:", original_seed)
+print("Ciphertext (Hex):", ciphertext.hex())
+
+
+# Brute-force seed recovery
+def recover_seed(ciphertext):
+    known_text = b"A" * 14
+
+    for seed in range(65536):
+        decrypted = stream_cipher(ciphertext, seed)
+
+        if known_text in decrypted:
+            return seed, decrypted
+
+    return None, None
+
+
+# Recover seed
+recovered_seed, recovered_plaintext = recover_seed(ciphertext)
+
+print("\n--- Seed Recovery ---")
+
+if recovered_seed is not None:
+    print("Recovered Seed:", recovered_seed)
+    print("Recovered Plaintext:", recovered_plaintext.decode())
+
+    if recovered_seed == original_seed:
+        print("Seed Recovery Successful!")
+
+    if b"A" * 14 in recovered_plaintext:
+        print("Known Plaintext Verified!")
+
+    if recovered_plaintext == plaintext:
+        print("Complete Plaintext Verified!")
+else:
+    print("Seed Not Found!")
